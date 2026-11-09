@@ -1,3 +1,4 @@
+from json import load
 from matplotlib import pyplot as plt
 from sympy import E
 from p1afempy.solvers import \
@@ -15,7 +16,67 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from error_estimators import \
     relaxation_error_estimator, euler_error_estimator_2, \
-        euler_error_estimator_3, direct_error_estimator
+        euler_error_estimator_3, direct_error_estimator, \
+        euler_error_estimator_4
+
+
+def get_grad_energy(
+        coordinates,
+        elements,
+        iterate,
+        n_vertices,
+        free_nodes,
+        stiffness_matrix,
+        load_vector
+) -> np.ndarray:
+    weighted_stiffness_matrix = csr_matrix(get_weighted_stiffness_matrix(
+            coordinates=coordinates,
+            elements=elements,
+            u=iterate,
+            mu=mu_1))
+        
+    # # Computing J_X E'(u^n_N)
+    b = (
+        weighted_stiffness_matrix[free_nodes,:][:, free_nodes].dot(
+            iterate[free_nodes])
+        -
+        load_vector[free_nodes]
+    )
+
+    grad_energy = np.zeros(n_vertices)
+    grad_energy[free_nodes] = spsolve(
+        stiffness_matrix[free_nodes, :][:, free_nodes],
+        b,
+        use_umfpack=True
+    )
+    return grad_energy
+
+
+def get_next_candidate(
+        coordinates,
+        elements,
+        current_iterate,
+        free_nodes,
+        load_vector,
+        n_vertices,
+        stiffness_matrix,
+        dt
+) -> np.ndarray:
+    grad_energy = get_grad_energy(
+        coordinates,
+        elements,
+        current_iterate,
+        n_vertices,
+        free_nodes,
+        stiffness_matrix,
+        load_vector
+    )
+
+    next_candidate = np.zeros(n_vertices)
+    next_candidate[free_nodes] = (
+        current_iterate[free_nodes] - dt * grad_energy[free_nodes]
+    )
+    return next_candidate
 
 
 def get_restarted_estimator_old(
@@ -231,8 +292,8 @@ eta_c = 1
 def main() -> None:
     n_initial_iterations = 5
     n_initial_refinements = 6
-    max_n_iteration_steps = 200
-    dt = 0.2
+    max_n_iteration_steps = 50
+    dt = 2.*eta_c/L_1
 
     # Coarse triangulation of L-shaped domain
     coordinates = np.array([
@@ -338,6 +399,7 @@ def main() -> None:
     relaxation_error_estimators = []
     euler_error_estimators_2 = []
     euler_error_estimators_3 = []
+    euler_error_estimators_4 = []
 
     E = lambda u: get_energy(
         coordinates=coordinates,
@@ -350,31 +412,27 @@ def main() -> None:
     print('solving the problem...')
     for k in tqdm.tqdm(range(max_n_iteration_steps)):
 
-        weighted_stiffness_matrix = csr_matrix(get_weighted_stiffness_matrix(
+        next_candidate = get_next_candidate(
             coordinates=coordinates,
             elements=elements,
-            u=current_iterate,
-            mu=mu_1))
-        
-        # # Computing J_X E'(u^n_N)
-        b = (
-            weighted_stiffness_matrix[free_nodes,:][:, free_nodes].dot(
-                current_iterate[free_nodes])
-            -
-            load_vector[free_nodes]
-        )
+            current_iterate=current_iterate,
+            free_nodes=free_nodes,
+            load_vector=load_vector,
+            n_vertices=n_vertices,
+            stiffness_matrix=stiffness_matrix,
+            dt=dt)
 
-        grad_energy = np.zeros(n_vertices)
-        grad_energy[free_nodes] = spsolve(
-            stiffness_matrix[free_nodes, :][:, free_nodes],
-            b,
-            use_umfpack=True
-        )
+        grad_energy = get_grad_energy(
+            coordinates=coordinates,
+            elements=elements,
+            iterate=current_iterate,
+            n_vertices=n_vertices,
+            free_nodes=free_nodes,
+            stiffness_matrix=stiffness_matrix,
+            load_vector=load_vector)
         grad_energy_norm = norm(grad_energy)
 
-        current_iterate[free_nodes] = (
-            old_iterate[free_nodes] - dt * grad_energy[free_nodes]
-        )
+        current_iterate = next_candidate
 
         # Collecting all the error estimators
         direct_error_estimators.append(
@@ -411,6 +469,16 @@ def main() -> None:
                 dt=dt,
                 norm=norm,
                 E=E))
+        euler_error_estimators_4.append(
+            euler_error_estimator_4(
+                u_old=old_iterate,
+                u_new=current_iterate,
+                alpha=eta_c,
+                beta=beta,
+                eta_m=nu_1,
+                dt=dt,
+                E=E,
+                norm=norm))
 
 
         old_iterate = copy(current_iterate)
@@ -419,6 +487,7 @@ def main() -> None:
     relaxation_error_estimators = np.array(relaxation_error_estimators)
     euler_error_estimators_2 = np.array(euler_error_estimators_2)
     euler_error_estimators_3 = np.array(euler_error_estimators_3)
+    euler_error_estimators_4 = np.array(euler_error_estimators_4)
 
     plt.rcParams["mathtext.fontset"] = "cm"
     plt.rcParams['xtick.labelsize'] = 14
@@ -433,10 +502,13 @@ def main() -> None:
     ax.set_ylabel(r'$\mathrm{estimator}$')
     ax.grid(True)
 
-    ax.semilogy(direct_error_estimators, label='direct error estimator')
-    ax.semilogy(relaxation_error_estimators, label='relaxation error estimator')
-    ax.semilogy(euler_error_estimators_2, label='euler error estimator 2')
-    ax.semilogy(euler_error_estimators_3, label='euler error estimator 3')
+    linewidth = 1.
+    alpha_plot = 0.5
+    ax.semilogy(direct_error_estimators, label='direct error estimator', linewidth=linewidth, alpha=alpha_plot)
+    ax.semilogy(relaxation_error_estimators, label='relaxation error estimator', linewidth=4.*linewidth, alpha=1.)
+    ax.semilogy(euler_error_estimators_2, label='euler error estimator 2', linewidth=linewidth, alpha=alpha_plot)
+    ax.semilogy(euler_error_estimators_3, label='euler error estimator 3', linewidth=linewidth, alpha=alpha_plot)
+    ax.semilogy(euler_error_estimators_4, label='euler error estimator 4', linewidth=linewidth, alpha=alpha_plot)
     ax.legend(loc='best')
 
     output_path = Path('plots') / Path('error_estimators.pdf')
