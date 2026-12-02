@@ -1,24 +1,17 @@
 import subprocess
 
 template = """#!/bin/bash
-
-#SBATCH --job-name="NCG"
-
-# UBELIX specific account information
+#!/bin/bash
+#------------------------
 #SBATCH --account=paygo
 #SBATCH --wckey=math_applnummath
-
-# number of tasks
-#SBATCH -n1
-
-# number of cpus per task
+#------------------------
+#SBATCH --job-name="NCG"
+#SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-
-# memory per CPU
-#SBATCH --mem=0
-
-# (4 * 24(h) * 60(min) = 5760)
-#SBATCH --time=5760
+#SBATCH --mem-per-cpu=1G
+#SBATCH --time=96:00:00
+#SBATCH --partition=epyc2
 
 # Email when done or failed
 #SBATCH --mail-type=END,FAIL
