@@ -135,17 +135,14 @@ def get_initial_guess_for_cubic_helmholtz(
     sign: float
         either (-1) or (+1)
     """
-    
-    # ------------
-    # RHS = 1
-    # ------------
+
+    # --------------------------------------------------------------------------
+    # SETTING UP THE LINEAR EQUAITON
+    # --------------------------------------------------------------------------
     def f_aux(r: CoordinatesType) -> float:
         """returns zeros only"""
         return np.ones(r.shape[0], dtype=float)
-
-    # ------------------
-    # Negative Laplacian
-    # ------------------
+    
     def a_11_aux(r: CoordinatesType) -> np.ndarray:
         n_vertices = r.shape[0]
         return - np.ones(n_vertices, dtype=float)
@@ -183,14 +180,21 @@ def get_initial_guess_for_cubic_helmholtz(
         ar2=np.unique(mesh.boundaries[0].flatten()))
     free_nodes = np.zeros(n_vertices, dtype=bool)
     free_nodes[indices_of_free_nodes] = 1
+    # --------------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
+    # SOLVING THE LINEAR SYSTEM
+    # --------------------------------------------------------------------------
     auxiliary_solution[free_nodes] = spsolve(
         stiffness_matrix_aux[free_nodes, :][:, free_nodes],
         right_hand_side_vector_aux[free_nodes],
         use_umfpack=True)
-    
-    psi_max = np.max(auxiliary_solution)
+    # --------------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
+    # SCALING THE SOLUTION
+    # --------------------------------------------------------------------------
+    psi_max = np.max(auxiliary_solution)
     c = np.sqrt((lamba*psi_max - 1)/(psi_max**3))
     # ------------------------------------------------------
 
