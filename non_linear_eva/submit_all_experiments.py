@@ -32,7 +32,7 @@ source .venv/bin/activate
 """
 
 # Read commands from file
-with open("experiments.txt") as f:
+with open("experiments_problem_5.txt") as f:
     commands = [line.strip() for line in f if line.strip()]
 
 for i, cmd in enumerate(commands, start=1):
