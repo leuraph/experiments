@@ -4,6 +4,10 @@ template = """#!/bin/bash
 
 #SBATCH --job-name="NCG"
 
+# UBELIX specific account information
+#SBATCH --account=paygo
+#SBATCH --wckey=math_applnummath
+
 # number of tasks
 #SBATCH -n1
 
