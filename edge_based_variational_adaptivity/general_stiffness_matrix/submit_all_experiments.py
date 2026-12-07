@@ -1,7 +1,6 @@
 import subprocess
 
-template = """
-#!/bin/bash
+template = """#!/bin/bash
 #------------------------
 #SBATCH --account=paygo
 #SBATCH --wckey=math_applnummath
