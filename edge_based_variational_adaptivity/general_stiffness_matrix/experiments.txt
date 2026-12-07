@@ -1,0 +1,12 @@
+python experiment_18.py --theta 0.5 --fudge 0.1 --miniter 10  --initial_delay 10 --tau 1.01 --delay_increase
+python experiment_19.py --theta 0.5 --fudge 0.1 --miniter 10  --batchsize 2
+python experiment_20.py --theta 0.5 --fudge 0.1 --miniter 5  --initial_delay 10 --tau 1.01 --delay_increase
+python experiment_21.py --theta 0.5 --fudge 0.1 --miniter 10  --batchsize 2
+python experiment_22.py --theta 0.5 --fudge 0.1 --miniter 5  --initial_delay 10 --tau 1.01 --delay_increase
+python experiment_23.py --theta 0.5 --fudge 0.1 --miniter 10  --batchsize 2
+python experiment_24.py --theta 0.5 --fudge 0.01 --miniter 10  --initial_delay 10 --tau 1.01 --delay_increase
+python experiment_25.py --theta 0.5 --fudge 0.1 --miniter 10  --batchsize 2
+python experiment_26.py --theta 0.5
+python experiment_27.py --theta 0.5
+python experiment_28.py --theta 0.5
+python experiment_29.py --theta 0.5
