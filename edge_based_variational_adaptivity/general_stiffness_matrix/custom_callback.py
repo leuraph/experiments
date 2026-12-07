@@ -28,6 +28,16 @@ class ConvergedException(Exception):
         self.delay = delay
 
 
+class IterationCounter():
+    n_iterations_done: int
+
+    def __init__(self):
+        self.n_iterations_done = 0
+    
+    def __call__(self, current_iterate):
+        self.n_iterations_done += 1
+
+
 class CustomCallBack():
     """
     a callback class for iterative solvers
