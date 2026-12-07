@@ -265,6 +265,21 @@ CG iterations until both
 2. Adaptive Energy Arioli indicates convergence
 Then, we perform edge-based variational adaptivity to refine the mesh.
 
+## Preconditioned experiments for Revision 2026-12
+- __Experiment 18:__ (Problem 1 with relative energy decay (Arioli) and incomplete Cholesky)
+- __Experiment 19:__ (Problem 1 with energy flattening-off and incomplete Cholesky)
+- __Experiment 20:__ (Problem 2 with relative energy decay (Arioli) and incomplete Cholesky)
+- __Experiment 21:__ (Problem 2 with energy flattening-off and incomplete Cholesky)
+- __Experiment 22:__ (Problem 4 with relative energy decay (Arioli) and incomplete Cholesky)
+- __Experiment 23:__ (Problem 4 with energy flattening-off and incomplete Cholesky)
+- __Experiment 24:__ (Problem 5 with relative energy decay (Arioli) and incomplete Cholesky)
+- __Experiment 25:__ (Problem 5 with energy flattening-off and incomplete Cholesky)
+- __Experiment 26:__ (Problem 1 with default and incomplete Cholesky)
+- __Experiment 27:__ (Problem 2 with default and incomplete Cholesky)
+- __Experiment 28:__ (Problem 4 with default and incomplete Cholesky)
+- __Experiment 29:__ (Problem 5 with default and incomplete Cholesky)
+
+
 # Reference Values of Energy norm of solutions
 As the exact solutions of all problems remains unknown,
 we can only provide reference values of the energy norm thereof, i.e.
