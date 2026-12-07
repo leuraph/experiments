@@ -6,7 +6,6 @@ from triangle_cubature.cubature_rule import CubatureRuleEnum
 from scipy.sparse.linalg import spsolve
 import matplotlib.pyplot as plt
 from matplotlib.pyplot import cm
-from custom_callback import AriolisAdaptiveDelayCustomCallback
 import argparse
 from scipy.sparse.linalg import cg
 from pathlib import Path
@@ -17,7 +16,7 @@ from variational_adaptivity.edge_based_variational_adaptivity import \
     get_energy_gains
 from variational_adaptivity.markers import doerfler_marking
 from p1afempy.refinement import refineNVB_edge_based
-from custom_callback import ConvergedException
+from custom_callback import IterationCounter
 from scipy.sparse import csr_matrix
 import ilupp
 from problems import get_problem_1
@@ -284,39 +283,16 @@ def main() -> None:
 
         # perform CG on the current mesh
         # ------------------------------
-        custom_callback = AriolisAdaptiveDelayCustomCallback(
-            batch_size=1,
-            min_n_iterations_per_mesh=MINITER,
-            elements=elements,
-            coordinates=coordinates,
-            boundaries=boundaries,
-            initial_delay=DELAY,
-            delay_increase=DELAY_INCREASE,
-            tau=TAU,
-            fudge=FUDGE,
-            lhs_matrix=lhs_matrix,
-            rhs_vector=rhs_vector)
+        iteration_counter = IterationCounter()
 
-        cg_converged = False
+        current_iterate[free_nodes], _ = cg(
+            A=lhs_matrix[free_nodes, :][:, free_nodes],
+            b=rhs_vector[free_nodes],
+            x0=current_iterate[free_nodes],
+            M=ilupp.IChol0Preconditioner(lhs_matrix[free_nodes, :][:, free_nodes]),
+            callback=iteration_counter)
 
-        try:
-            current_iterate[free_nodes], _ = cg(
-                A=lhs_matrix[free_nodes, :][:, free_nodes],
-                b=rhs_vector[free_nodes],
-                x0=current_iterate[free_nodes],
-                M=ilupp.IChol0Preconditioner(lhs_matrix[free_nodes, :][:, free_nodes]),
-                rtol=1e-100,
-                callback=custom_callback)
-        except ConvergedException as conv:
-            cg_converged = True
-            current_iterate = conv.last_iterate
-            energy_history = np.array(conv.energy_history)
-            n_iterations_done = conv.n_iterations_done
-            delay_at_convergence = conv.delay
-            print(f"CG stopped after {conv.n_iterations_done} iterations!")
-
-        if not cg_converged:
-            raise RuntimeError('CG failed to converge. Stopping immediately.')
+        print(f"CG stopped after {iteration_counter.n_iterations_done} iterations!")
 
         # dump the current state
         # ----------------------
@@ -326,12 +302,12 @@ def main() -> None:
                     Path(f'{n_dofs}/coordinates.pkl'))
         dump_object(obj=boundaries, path_to_file=base_results_path /
                     Path(f'{n_dofs}/boundaries.pkl'))
-        dump_object(obj=energy_history, path_to_file=base_results_path /
-                    Path(f'{n_dofs}/energy_history.pkl'))
-        dump_object(obj=n_iterations_done, path_to_file=base_results_path /
+        # dump_object(obj=energy_history, path_to_file=base_results_path /
+        #             Path(f'{n_dofs}/energy_history.pkl'))
+        dump_object(obj=iteration_counter.n_iterations_done, path_to_file=base_results_path /
                     Path(f'{n_dofs}/n_iterations_done.pkl'))
-        dump_object(obj=delay_at_convergence, path_to_file=base_results_path /
-                    Path(f'{n_dofs}/delay_at_convergence.pkl'))
+        # dump_object(obj=delay_at_convergence, path_to_file=base_results_path /
+        #             Path(f'{n_dofs}/delay_at_convergence.pkl'))
         dump_object(
             obj=galerkin_solution, path_to_file=base_results_path /
             Path(f'{n_dofs}/galerkin_solution.pkl'))
