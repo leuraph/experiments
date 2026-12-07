@@ -19,6 +19,7 @@ from variational_adaptivity.markers import doerfler_marking
 from p1afempy.refinement import refineNVB_edge_based
 from custom_callback import ConvergedException
 from scipy.sparse import csr_matrix, diags
+import ilupp
 from problems import get_problem_4
 
 
@@ -84,7 +85,7 @@ def main() -> None:
     np.random.seed(42)
 
     base_results_path = (
-        Path('results/experiment_09') /
+        Path('results/experiment_22') /
         Path(
             f'theta-{THETA}_fudge-{FUDGE}_'
             f'miniter-{MINITER}_initial_delay-{DELAY}_'
@@ -341,14 +342,11 @@ def main() -> None:
         cg_converged = False
 
         try:
-            lhs_reduced = lhs_matrix[free_nodes, :][:, free_nodes]
-            diagonal = lhs_reduced.diagonal()
-            M = diags(diagonals=1./diagonal)
             current_iterate[free_nodes], _ = cg(
                 A=lhs_matrix[free_nodes, :][:, free_nodes],
                 b=rhs_vector[free_nodes],
                 x0=current_iterate[free_nodes],
-                M=M,
+                M=ilupp.IChol0Preconditioner(lhs_matrix[free_nodes, :][:, free_nodes]),
                 rtol=1e-100,
                 callback=custom_callback)
         except ConvergedException as conv:
