@@ -1,7 +1,7 @@
 """
 This experiment considers the Problem
 nabla (A(x) nabla u(x)) + u(x) = 1,
-a_11(x) = - 1e-2,
+a_11(x) = - 1,
 a_12(x) = 0,
 a_21(x) = 0,
 a_22(x) = - 1e-2,
@@ -15,7 +15,7 @@ from triangle_cubature.cubature_rule import CubatureRuleEnum
 from scipy.sparse.linalg import spsolve
 import matplotlib.pyplot as plt
 from matplotlib.pyplot import cm
-from custom_callback import AriolisAdaptiveDelayCustomCallback
+from custom_callback import EnergyTailOffAveragedCustomCallback
 import argparse
 from scipy.sparse.linalg import cg
 from pathlib import Path
@@ -28,7 +28,7 @@ from variational_adaptivity.markers import doerfler_marking
 from p1afempy.refinement import refineNVB_edge_based
 from custom_callback import ConvergedException
 from scipy.sparse import csr_matrix
-from problems import get_problem_2
+from problems import get_problem_1
 
 
 def show_solution(coordinates, solution):
@@ -64,23 +64,17 @@ def main() -> None:
     parser.add_argument("--theta", type=float, required=True,
                         help="value of theta used in the Dörfler marking")
     parser.add_argument("--fudge", type=float, required=True,
-                        help="additional fudge parameter "
-                        "in Ariolis stopping criterion")
+                        help="if current_ennergy_gain < fudge * "
+                        "accumulated_energy_gain / n_iterations, "
+                        "iteration is halted and refinement is started")
     parser.add_argument("--miniter", type=int, required=True,
                         help="minimum number of iterations on each mesh")
-    parser.add_argument("--initial_delay", type=int, required=True,
-                        help="initial delay parameter for the "
-                        "Hestenes-Stiefel Estimator")
-    parser.add_argument("--delay_increase", type=int, required=True,
-                        help="increase delay by this amount if needed")
-    parser.add_argument("--tau", type=float, required=True,
-                        help="tau parameter in the adaptive delay choice")
+    parser.add_argument("--batchsize", type=int, required=True,
+                        help="number of CG iterations per update step")
     args = parser.parse_args()
 
     MINITER = args.miniter
-    DELAY = args.initial_delay
-    DELAY_INCREASE = args.delay_increase
-    TAU = args.tau
+    BATCHSIZE = args.batchsize
     THETA = args.theta
     FUDGE = args.fudge
 
@@ -93,11 +87,10 @@ def main() -> None:
     np.random.seed(42)
 
     base_results_path = (
-        Path('results/experiment_02') /
+        Path('results/experiment_03') /
         Path(
             f'theta-{THETA}_fudge-{FUDGE}_'
-            f'miniter-{MINITER}_initial_delay-{DELAY}_'
-            f'tau-{TAU}_delay_increase-{DELAY_INCREASE}'))
+            f'miniter-{MINITER}_batchsize-{BATCHSIZE}'))
 
     # mesh
     # ----
@@ -144,15 +137,15 @@ def main() -> None:
     rhs_vector = get_right_hand_side(
         coordinates=coordinates,
         elements=elements,
-        f=get_problem_2().f,
+        f=get_problem_1().f,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR)
     stiffness_matrix = get_general_stiffness_matrix(
         coordinates=coordinates,
         elements=elements,
-        a_11=get_problem_2().a_11,
-        a_12=get_problem_2().a_12,
-        a_21=get_problem_2().a_21,
-        a_22=get_problem_2().a_22,
+        a_11=get_problem_1().a_11,
+        a_12=get_problem_1().a_12,
+        a_21=get_problem_1().a_21,
+        a_22=get_problem_1().a_22,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR)
     mass_matrix = get_mass_matrix(
         coordinates=coordinates,
@@ -185,9 +178,6 @@ def main() -> None:
     dump_object(
         obj=int(0), path_to_file=base_results_path /
         Path(f'{n_dofs}/n_iterations_done.pkl'))
-    dump_object(
-        obj=int(0), path_to_file=base_results_path /
-        Path(f'{n_dofs}/delay_at_convergence.pkl'))
     # -----------------------------------------------------
 
     # perform first refinement by hand
@@ -223,12 +213,12 @@ def main() -> None:
         elements=elements,
         non_boundary_edges=non_boundary_edges,
         current_iterate=current_iterate,
-        f=get_problem_2().f,
-        a_11=get_problem_2().a_11,
-        a_12=get_problem_2().a_12,
-        a_21=get_problem_2().a_21,
-        a_22=get_problem_2().a_22,
-        c=get_problem_2().c,
+        f=get_problem_1().f,
+        a_11=get_problem_1().a_11,
+        a_12=get_problem_1().a_12,
+        a_21=get_problem_1().a_21,
+        a_22=get_problem_1().a_22,
+        c=get_problem_1().c,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR,
         verbose=False)
 
@@ -267,10 +257,10 @@ def main() -> None:
         general_stiffness_matrix = get_general_stiffness_matrix(
             coordinates=coordinates,
             elements=elements,
-            a_11=get_problem_2().a_11,
-            a_12=get_problem_2().a_12,
-            a_21=get_problem_2().a_21,
-            a_22=get_problem_2().a_22,
+            a_11=get_problem_1().a_11,
+            a_12=get_problem_1().a_12,
+            a_21=get_problem_1().a_21,
+            a_22=get_problem_1().a_22,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR)
         mass_matrix = get_mass_matrix(
             coordinates=coordinates,
@@ -280,7 +270,7 @@ def main() -> None:
         rhs_vector = get_right_hand_side(
             coordinates=coordinates,
             elements=elements,
-            f=get_problem_2().f,
+            f=get_problem_1().f,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR)
 
         # compute the Galerkin solution on current mesh
@@ -292,15 +282,12 @@ def main() -> None:
 
         # perform CG on the current mesh
         # ------------------------------
-        custom_callback = AriolisAdaptiveDelayCustomCallback(
-            batch_size=1,
+        custom_callback = EnergyTailOffAveragedCustomCallback(
+            batch_size=BATCHSIZE,
             min_n_iterations_per_mesh=MINITER,
             elements=elements,
             coordinates=coordinates,
             boundaries=boundaries,
-            initial_delay=DELAY,
-            delay_increase=DELAY_INCREASE,
-            tau=TAU,
             fudge=FUDGE,
             lhs_matrix=lhs_matrix,
             rhs_vector=rhs_vector)
@@ -319,7 +306,6 @@ def main() -> None:
             current_iterate = conv.last_iterate
             energy_history = np.array(conv.energy_history)
             n_iterations_done = conv.n_iterations_done
-            delay_at_convergence = conv.delay
             print(f"CG stopped after {conv.n_iterations_done} iterations!")
 
         if not cg_converged:
@@ -337,8 +323,6 @@ def main() -> None:
                     Path(f'{n_dofs}/energy_history.pkl'))
         dump_object(obj=n_iterations_done, path_to_file=base_results_path /
                     Path(f'{n_dofs}/n_iterations_done.pkl'))
-        dump_object(obj=delay_at_convergence, path_to_file=base_results_path /
-                    Path(f'{n_dofs}/delay_at_convergence.pkl'))
         dump_object(
             obj=galerkin_solution, path_to_file=base_results_path /
             Path(f'{n_dofs}/galerkin_solution.pkl'))
@@ -384,12 +368,12 @@ def main() -> None:
             elements=elements,
             non_boundary_edges=non_boundary_edges,
             current_iterate=current_iterate,
-            f=get_problem_2().f,
-            a_11=get_problem_2().a_11,
-            a_12=get_problem_2().a_12,
-            a_21=get_problem_2().a_21,
-            a_22=get_problem_2().a_22,
-            c=get_problem_2().c,
+            f=get_problem_1().f,
+            a_11=get_problem_1().a_11,
+            a_12=get_problem_1().a_12,
+            a_21=get_problem_1().a_21,
+            a_22=get_problem_1().a_22,
+            c=get_problem_1().c,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR,
             verbose=False)
 
