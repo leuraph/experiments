@@ -54,26 +54,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--theta", type=float, required=True,
                         help="value of theta used in the Dörfler marking")
-    parser.add_argument("--fudge", type=float, required=True,
-                        help="additional fudge parameter "
-                        "in Ariolis stopping criterion")
-    parser.add_argument("--miniter", type=int, required=True,
-                        help="minimum number of iterations on each mesh")
-    parser.add_argument("--initial_delay", type=int, required=True,
-                        help="initial delay parameter for the "
-                        "Hestenes-Stiefel Estimator")
-    parser.add_argument("--delay_increase", type=int, required=True,
-                        help="increase delay by this amount if needed")
-    parser.add_argument("--tau", type=float, required=True,
-                        help="tau parameter in the adaptive delay choice")
     args = parser.parse_args()
 
-    MINITER = args.miniter
-    DELAY = args.initial_delay
-    DELAY_INCREASE = args.delay_increase
-    TAU = args.tau
     THETA = args.theta
-    FUDGE = args.fudge
 
     n_max_dofs = 1e6
     n_initial_refinements = 5
@@ -85,10 +68,7 @@ def main() -> None:
 
     base_results_path = (
         Path('results/experiment_26') /
-        Path(
-            f'theta-{THETA}_fudge-{FUDGE}_'
-            f'miniter-{MINITER}_initial_delay-{DELAY}_'
-            f'tau-{TAU}_delay_increase-{DELAY_INCREASE}'))
+        Path(f'theta-{THETA}'))
 
     # mesh
     # ----
