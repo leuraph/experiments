@@ -1,4 +1,4 @@
-get_problem_4import numpy as np
+import numpy as np
 from p1afempy import refinement
 from p1afempy.solvers import \
     get_general_stiffness_matrix, get_mass_matrix, get_right_hand_side
@@ -19,7 +19,7 @@ from p1afempy.refinement import refineNVB_edge_based
 from custom_callback import IterationCounter
 from scipy.sparse import csr_matrix
 import ilupp
-from problems import get_problem_4
+from problems import get_problem_1
 
 
 def show_solution(coordinates, solution):
@@ -54,26 +54,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--theta", type=float, required=True,
                         help="value of theta used in the Dörfler marking")
-    parser.add_argument("--fudge", type=float, required=True,
-                        help="additional fudge parameter "
-                        "in Ariolis stopping criterion")
-    parser.add_argument("--miniter", type=int, required=True,
-                        help="minimum number of iterations on each mesh")
-    parser.add_argument("--initial_delay", type=int, required=True,
-                        help="initial delay parameter for the "
-                        "Hestenes-Stiefel Estimator")
-    parser.add_argument("--delay_increase", type=int, required=True,
-                        help="increase delay by this amount if needed")
-    parser.add_argument("--tau", type=float, required=True,
-                        help="tau parameter in the adaptive delay choice")
     args = parser.parse_args()
 
-    MINITER = args.miniter
-    DELAY = args.initial_delay
-    DELAY_INCREASE = args.delay_increase
-    TAU = args.tau
     THETA = args.theta
-    FUDGE = args.fudge
 
     n_max_dofs = 1e6
     n_initial_refinements = 5
@@ -84,11 +67,8 @@ def main() -> None:
     np.random.seed(42)
 
     base_results_path = (
-        Path('results/experiment_28') /
-        Path(
-            f'theta-{THETA}_fudge-{FUDGE}_'
-            f'miniter-{MINITER}_initial_delay-{DELAY}_'
-            f'tau-{TAU}_delay_increase-{DELAY_INCREASE}'))
+        Path('results/experiment_26') /
+        Path(f'theta-{THETA}'))
 
     # mesh
     # ----
@@ -135,15 +115,15 @@ def main() -> None:
     rhs_vector = get_right_hand_side(
         coordinates=coordinates,
         elements=elements,
-        f=get_problem_4().f,
+        f=get_problem_1().f,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR)
     stiffness_matrix = get_general_stiffness_matrix(
         coordinates=coordinates,
         elements=elements,
-        a_11=get_problem_4().a_11,
-        a_12=get_problem_4().a_12,
-        a_21=get_problem_4().a_21,
-        a_22=get_problem_4().a_22,
+        a_11=get_problem_1().a_11,
+        a_12=get_problem_1().a_12,
+        a_21=get_problem_1().a_21,
+        a_22=get_problem_1().a_22,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR)
     mass_matrix = get_mass_matrix(
         coordinates=coordinates,
@@ -214,12 +194,12 @@ def main() -> None:
         elements=elements,
         non_boundary_edges=non_boundary_edges,
         current_iterate=current_iterate,
-        f=get_problem_4().f,
-        a_11=get_problem_4().a_11,
-        a_12=get_problem_4().a_12,
-        a_21=get_problem_4().a_21,
-        a_22=get_problem_4().a_22,
-        c=get_problem_4().c,
+        f=get_problem_1().f,
+        a_11=get_problem_1().a_11,
+        a_12=get_problem_1().a_12,
+        a_21=get_problem_1().a_21,
+        a_22=get_problem_1().a_22,
+        c=get_problem_1().c,
         cubature_rule=CubatureRuleEnum.DAYTAYLOR,
         verbose=False)
 
@@ -258,10 +238,10 @@ def main() -> None:
         general_stiffness_matrix = get_general_stiffness_matrix(
             coordinates=coordinates,
             elements=elements,
-            a_11=get_problem_4().a_11,
-            a_12=get_problem_4().a_12,
-            a_21=get_problem_4().a_21,
-            a_22=get_problem_4().a_22,
+            a_11=get_problem_1().a_11,
+            a_12=get_problem_1().a_12,
+            a_21=get_problem_1().a_21,
+            a_22=get_problem_1().a_22,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR)
         mass_matrix = get_mass_matrix(
             coordinates=coordinates,
@@ -271,7 +251,7 @@ def main() -> None:
         rhs_vector = get_right_hand_side(
             coordinates=coordinates,
             elements=elements,
-            f=get_problem_4().f,
+            f=get_problem_1().f,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR)
 
         # compute the Galerkin solution on current mesh
@@ -353,12 +333,12 @@ def main() -> None:
             elements=elements,
             non_boundary_edges=non_boundary_edges,
             current_iterate=current_iterate,
-            f=get_problem_4().f,
-            a_11=get_problem_4().a_11,
-            a_12=get_problem_4().a_12,
-            a_21=get_problem_4().a_21,
-            a_22=get_problem_4().a_22,
-            c=get_problem_4().c,
+            f=get_problem_1().f,
+            a_11=get_problem_1().a_11,
+            a_12=get_problem_1().a_12,
+            a_21=get_problem_1().a_21,
+            a_22=get_problem_1().a_22,
+            c=get_problem_1().c,
             cubature_rule=CubatureRuleEnum.DAYTAYLOR,
             verbose=True,
             parallel=False)
