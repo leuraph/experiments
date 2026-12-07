@@ -6,10 +6,10 @@ template = """
 #SBATCH --account=paygo
 #SBATCH --wckey=math_applnummath
 #------------------------
-#SBATCH --job-name="NCG"
+#SBATCH --job-name="LPCG"
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem-per-cpu=1G
+#SBATCH --mem-per-cpu=4G
 #SBATCH --time=96:00:00
 #SBATCH --partition=epyc2
 
