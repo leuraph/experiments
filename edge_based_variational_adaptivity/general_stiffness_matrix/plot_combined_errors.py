@@ -33,7 +33,7 @@ def main() -> None:
 
     # Reading Relative Energy-Decay (RED) Results
     # --------------------------------------------------------------------------
-    RED_energy_norm_errors_squared, RED_dofs = \
+    RED_energy_norm_errors_squared, RED_dofs, RED_n_iter = \
         get_energy_norm_errors_squared_and_dofs(
             path_to_results=path_to_relative_energy_decay_results
         )
@@ -41,7 +41,7 @@ def main() -> None:
 
     # Reading Energy Tail-Off (ETO) Results
     # --------------------------------------------------------------------------
-    ETO_energy_norm_errors_squared, ETO_dofs = \
+    ETO_energy_norm_errors_squared, ETO_dofs, ETO_n_iter = \
         get_energy_norm_errors_squared_and_dofs(
             path_to_results=path_to_energy_tail_off_results
         )
@@ -49,7 +49,7 @@ def main() -> None:
 
     # Reading Default (D) Results
     # --------------------------------------------------------------------------
-    D_energy_norm_errors_squared, D_dofs = \
+    D_energy_norm_errors_squared, D_dofs, D_n_iter = \
         get_energy_norm_errors_squared_and_dofs(
             path_to_results=path_to_default_results
         )
@@ -134,8 +134,9 @@ def main() -> None:
     plt.show()
 
 def get_energy_norm_errors_squared_and_dofs(
-        path_to_results: Path) -> Tuple[np.ndarray, np.ndarray]:
+        path_to_results: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     energy_norm_errors_squared_last_iterate_to_exact = []
+    n_iterations = []
     n_dofs = []
 
     for n_dofs_dir in path_to_results.iterdir():
@@ -148,13 +149,19 @@ def get_energy_norm_errors_squared_and_dofs(
         path_to_energy_norm_error_squared_last_iterate_to_exact = \
             n_dofs_dir / Path(
                 'energy_norm_error_squared_last_iterate_to_exact.pkl')
+        path_to_n_iter = n_dofs_dir / Path('n_iterations_done.pkl')
+
         energy_norm_error_squared_last_iterate_to_exact = \
             load_dump(path_to_dump=path_to_energy_norm_error_squared_last_iterate_to_exact)
+        n_iter = load_dump(path_to_dump=path_to_n_iter)
+
         energy_norm_errors_squared_last_iterate_to_exact.append(
             energy_norm_error_squared_last_iterate_to_exact)
+        n_iterations.append(n_iter)
         
     energy_norm_errors_squared_last_iterate_to_exact = np.array(
         energy_norm_errors_squared_last_iterate_to_exact)
+    n_iterations = np.array(n_iterations)
     n_dofs = np.array(n_dofs)
 
     # Sorting the Results wrt. number of degrees of freedom
@@ -162,10 +169,12 @@ def get_energy_norm_errors_squared_and_dofs(
     sort_n_dof = n_dofs.argsort()
     energy_norm_errors_squared_last_iterate_to_exact =\
         energy_norm_errors_squared_last_iterate_to_exact[sort_n_dof]
+    n_iterations = n_iterations[sort_n_dof]
     n_dofs = n_dofs[sort_n_dof]
     # --------------------------------------------------------------------------
 
-    return energy_norm_errors_squared_last_iterate_to_exact, n_dofs
+    return energy_norm_errors_squared_last_iterate_to_exact, \
+        n_dofs, n_iterations
 
 if __name__ == '__main__':
     main()
