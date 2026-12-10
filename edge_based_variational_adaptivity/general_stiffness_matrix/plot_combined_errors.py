@@ -79,6 +79,9 @@ def main() -> None:
     ax.set_xlabel("$\mathrm{number}~\mathrm{of}~\mathrm{degrees}~\mathrm{of}~\mathrm{freedom}$")
     ax.set_ylabel("$\mathrm{energy}~\mathrm{norm}~\mathrm{error}$")
     ax.grid(True)
+    ax_n_iterations = ax.twinx()
+    ax_n_iterations.set_ylabel('$\mathrm{number}~\mathrm{of}~\mathrm{iterations}$')
+    ax_n_iterations.tick_params(axis='y')
 
     # Relative Energy Decay
     # --------------------------------------------------------------------------
@@ -95,6 +98,16 @@ def main() -> None:
             label='RED',
             markersize=8*paper_scaling,
             linewidth=2.0*paper_scaling)
+    ax_n_iterations.plot(
+        RED_dofs, RED_n_iter,
+        marker='v',  # Triangle marker
+        linestyle=(0, (1, 5)),
+        color=color,  # Fill color (RGB tuple)
+        markerfacecolor='none',  # Marker fill color
+        markeredgecolor=color,  # Marker outline color
+        markersize=8*paper_scaling,
+        linewidth=2.0*paper_scaling,
+        label='$n_{\mathrm{iterations}}$')
     # --------------------------------------------------------------------------
 
     # Energy Tail-Off
@@ -112,6 +125,16 @@ def main() -> None:
             label='ETO',
             markersize=8*paper_scaling,
             linewidth=2.0*paper_scaling)
+    ax_n_iterations.plot(
+        ETO_dofs, ETO_n_iter,
+        marker='v',  # Triangle marker
+        linestyle=(0, (1, 5)),
+        color=color,  # Fill color (RGB tuple)
+        markerfacecolor='none',  # Marker fill color
+        markeredgecolor=color,  # Marker outline color
+        markersize=8*paper_scaling,
+        linewidth=2.0*paper_scaling,
+        label='$n_{\mathrm{iterations}}$')
     # --------------------------------------------------------------------------
     
     # Default
@@ -129,8 +152,22 @@ def main() -> None:
             label='D',
             markersize=8*paper_scaling,
             linewidth=2.0*paper_scaling)
+    ax_n_iterations.plot(
+        D_dofs, D_n_iter,
+        marker='v',  # Triangle marker
+        linestyle=(0, (1, 5)),
+        color=color,  # Fill color (RGB tuple)
+        markerfacecolor='none',  # Marker fill color
+        markeredgecolor=color,  # Marker outline color
+        markersize=8*paper_scaling,
+        linewidth=2.0*paper_scaling,
+        label='$n_{\mathrm{iterations}}$')
     # --------------------------------------------------------------------------
     
+    # Put a legend above current axis
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.2),
+        fancybox=True, shadow=False, ncol=2)
+
     plt.show()
 
 def get_energy_norm_errors_squared_and_dofs(
