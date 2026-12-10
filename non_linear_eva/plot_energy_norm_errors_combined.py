@@ -60,24 +60,10 @@ def main() -> None:
 
     fig, ax = plt.subplots()
     ax.set_xlabel("$\mathrm{number}~\mathrm{of}~\mathrm{degrees}~\mathrm{of}~\mathrm{freedom}$")
-    ax.set_ylabel(r'$\| u - u^\star_N \|^2_a$')
+    ax.set_ylabel(r'$\left\| u - u^{n^\star}_N \right\|^2_a$')
     ax.grid(True)
 
-    color = plt.cm.Set1(0)
-    ax.loglog(
-            n_dofs_default[1:],
-            energy_norm_errors_squared_default[1:],
-            linestyle='-',  # continuous line
-            marker='s',     # Square markers
-            color=color,    # Line and marker color
-            markerfacecolor='none',  # Marker fill color
-            markeredgecolor=color,  # Marker outline color
-            alpha=alpha_for_error_plots,       # Transparency for markers
-            markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
-            label=r"$\mathrm{default}$")
-
-    color = plt.cm.Set1(1)
+    color = plt.cm.Dark2(3)
     ax.loglog(
             n_dofs_arioli[1:],
             energy_norm_errors_squared_arioli[1:],
@@ -88,10 +74,10 @@ def main() -> None:
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
+            linewidth=paper_scaling,
             label=r"$\mathrm{relative}~\mathrm{energy}~\mathrm{reduction}$")
 
-    color = plt.cm.Set1(2)
+    color = plt.cm.Dark2(2)
     ax.loglog(
             n_dofs_tail_off[1:],
             energy_norm_errors_squared_tail_off[1:],
@@ -102,8 +88,22 @@ def main() -> None:
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
+            linewidth=paper_scaling,
             label=r"$\mathrm{energy}~\mathrm{tail-off}$")
+
+    color = plt.cm.Dark2(0)
+    ax.loglog(
+            n_dofs_default[1:],
+            energy_norm_errors_squared_default[1:],
+            linestyle='-',  # continuous line
+            marker='s',     # Square markers
+            color=color,    # Line and marker color
+            markerfacecolor='none',  # Marker fill color
+            markeredgecolor=color,  # Marker outline color
+            alpha=alpha_for_error_plots,       # Transparency for markers
+            markersize=8*paper_scaling,
+            linewidth=paper_scaling,
+            label=r"$\mathrm{default}$")
 
     # plotting ideal convergence order
     # --------------------------------
@@ -168,6 +168,7 @@ def main() -> None:
 
     ax.legend(loc='best')
 
+    # plt.show()
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
 
 
