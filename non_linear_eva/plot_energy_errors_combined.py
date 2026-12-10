@@ -65,29 +65,15 @@ def main() -> None:
     plt.rcParams['ytick.labelsize'] = font_size
     plt.rcParams['axes.labelsize'] = font_size
     plt.rcParams['axes.titlesize'] = font_size
-    plt.rcParams['legend.fontsize'] = 16
+    plt.rcParams['legend.fontsize'] = 15
     plt.rcParams['text.usetex'] = True
 
     fig, ax = plt.subplots()
     ax.set_xlabel("$\mathrm{number}~\mathrm{of}~\mathrm{degrees}~\mathrm{of}~\mathrm{freedom}$")
-    ax.set_ylabel(r'$\mathsf{E} (u^\star_N) - \mathsf{E} (\tilde u)$')
+    ax.set_ylabel(r'$\mathsf{E} \left(u^{n^\star}_N\right) - \mathsf{E} (\tilde u)$')
     ax.grid(True)
 
-    color = plt.cm.Set1(0)
-    ax.loglog(
-            n_dofs_default[1:],
-            energy_differences_default[1:],
-            linestyle='-',  # continuous line
-            marker='s',     # Square markers
-            color=color,    # Line and marker color
-            markerfacecolor='none',  # Marker fill color
-            markeredgecolor=color,  # Marker outline color
-            alpha=alpha_for_error_plots,       # Transparency for markers
-            markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
-            label=r"$\mathrm{default}$")
-
-    color = plt.cm.Set1(1)
+    color = plt.cm.Dark2(3)
     ax.loglog(
             n_dofs_arioli[1:],
             energy_differences_arioli[1:],
@@ -98,10 +84,10 @@ def main() -> None:
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
+            linewidth=paper_scaling,
             label=r"$\mathrm{relative}~\mathrm{energy}~\mathrm{reduction}$")
 
-    color = plt.cm.Set1(2)
+    color = plt.cm.Dark2(2)
     ax.loglog(
             n_dofs_tail_off[1:],
             energy_differences_tail_off[1:],
@@ -112,8 +98,22 @@ def main() -> None:
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling,
+            linewidth=paper_scaling,
             label=r"$\mathrm{energy}~\mathrm{tail}-\mathrm{off}$")
+    
+    color = plt.cm.Dark2(0)
+    ax.loglog(
+            n_dofs_default[1:],
+            energy_differences_default[1:],
+            linestyle='-',  # continuous line
+            marker='s',     # Square markers
+            color=color,    # Line and marker color
+            markerfacecolor='none',  # Marker fill color
+            markeredgecolor=color,  # Marker outline color
+            alpha=alpha_for_error_plots,       # Transparency for markers
+            markersize=8*paper_scaling,
+            linewidth=paper_scaling,
+            label=r"$\mathrm{default}$")
 
     # plotting ideal convergence order
     # --------------------------------
