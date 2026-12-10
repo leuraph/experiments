@@ -87,6 +87,17 @@ Note that we have the following implication
 From [BT05], we have that the choice $\lambda := 10$ satisfies
 $\lambda_1 < \lambda < \lambda_2$.
 
+### Reference Energy
+
+| $h_{\text{max}}$ | $n_{\text{vertices}}$ | $E(\tilde u_N ^\star)$ |
+|------------------|-----------------------|----------------------|
+|0.005             |3'526                  |-1.7427691277118313   |
+|0.003             |85'593                 |-1.744429659239385    |
+|0.001             |921'526                |-1.7453071439341024   |
+|0.0005            |3'675'233              |-1.7453724037333025   |
+|0.0004            |4'745'473              |-1.7453769841023998   |
+|0.0003            |9'847'807              |-1.745384812763108    |
+
 ### References
 - [BT05] Reviving the method of particular solutions, Betcke and Trefethen, 2005.
 
@@ -111,7 +122,7 @@ and described in [this paper](https://arxiv.org/abs/2504.11292).
    `graded_meshes/refinement_script.m`
 2. Compute the reference solution on the graded mesh using the script `graded_solver.py`.
 
-## Problem 1 / 2 / 3
+## Problem 1 / 2 / 3 / 5
 
 For these problems, we merely plot the energy errors
 $\mathrm E (u^\star_N) - \mathrm E (\tilde u)$,
