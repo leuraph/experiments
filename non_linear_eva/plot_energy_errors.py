@@ -89,6 +89,20 @@ def main() -> None:
         zorder=2,
         marker='o'
     )
+
+    ax_n_iterations = ax.twinx()
+    ax_n_iterations.set_ylabel('$\mathrm{number}~\mathrm{of}~\mathrm{iterations}$')
+    ax_n_iterations.scatter(
+        n_dofs,
+        n_iterations,
+        marker='v',
+        facecolors='none',
+        edgecolors='black',
+        s=8**paper_scaling,
+        linewidths=paper_scaling,
+        label='$n_{\mathrm{iterations}}$'
+    )
+
     ax.legend(loc='best')
 
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
