@@ -259,7 +259,8 @@ def main() -> None:
             coordinates=coordinates,
             elements=elements)
 
-        lhs_matrix = csr_matrix(general_stiffness_matrix + mass_matrix)
+        c: float = get_problem_5().c
+        lhs_matrix = csr_matrix(general_stiffness_matrix + c * mass_matrix)
         rhs_vector = get_right_hand_side(
             coordinates=coordinates,
             elements=elements,
