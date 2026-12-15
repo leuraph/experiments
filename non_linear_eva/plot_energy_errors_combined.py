@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+from matplotlib import markers
 from tqdm import tqdm
 from load_save_dumps import load_dump
 from p1afempy.io_helpers import read_elements, read_coordinates
@@ -65,13 +66,16 @@ def main() -> None:
     plt.rcParams['ytick.labelsize'] = font_size
     plt.rcParams['axes.labelsize'] = font_size
     plt.rcParams['axes.titlesize'] = font_size
-    plt.rcParams['legend.fontsize'] = 15
+    plt.rcParams['legend.fontsize'] = 16
     plt.rcParams['text.usetex'] = True
 
     fig, ax = plt.subplots()
     ax.set_xlabel("$\mathrm{number}~\mathrm{of}~\mathrm{degrees}~\mathrm{of}~\mathrm{freedom}$")
     ax.set_ylabel(r'$\mathsf{E} \left(u^{n^\star}_N\right) - \mathsf{E} (\tilde u)$')
     ax.grid(True)
+
+    # Relative Energy Decay
+    # -------------------------------------------------------------------------
 
     color = plt.cm.Dark2(3)
     ax.loglog(
@@ -87,6 +91,8 @@ def main() -> None:
             linewidth=paper_scaling,
             label=r"$\mathrm{relative}~\mathrm{energy}~\mathrm{reduction}$")
 
+    # Energy Tail-Off
+    # --------------------------------------------------------------------------
     color = plt.cm.Dark2(2)
     ax.loglog(
             n_dofs_tail_off[1:],
@@ -101,6 +107,8 @@ def main() -> None:
             linewidth=paper_scaling,
             label=r"$\mathrm{energy}~\mathrm{tail}-\mathrm{off}$")
     
+    # Default
+    # --------------------------------------------------------------------------
     color = plt.cm.Dark2(0)
     ax.loglog(
             n_dofs_default[1:],
@@ -130,53 +138,56 @@ def main() -> None:
               linewidth=1.5)
     # --------------------------------
 
-    # # plotting number of iterations on each mesh
-    # # ------------------------------------------
-    # # Create a second y-axis for the second array 'b'
-    # ax_n_iterations = ax.twinx()
-    # ax_n_iterations.set_ylabel('$\mathrm{number}~\mathrm{of}~\mathrm{iterations}$')
+    # plotting number of iterations on each mesh
+    # ------------------------------------------
+    # Create a second y-axis for the second array 'b'
+    ax_n_iterations = ax.twinx()
+    ax_n_iterations.set_ylabel('$\mathrm{number}~\mathrm{of}~\mathrm{iterations}$')
 
-    # color = plt.cm.Set1(0)
-    # ax_n_iterations.plot(
-    #     n_dofs_default, n_iterations_default,
-    #     marker='s',  # Square marker
-    #     linestyle=(0, (1, 5)),
-    #     color=color,  # Fill color (RGB tuple)
-    #     markerfacecolor='none',  # Marker fill color
-    #     markeredgecolor=color,  # Marker outline color
-    #     markersize=8*paper_scaling,
-    #     linewidth=2.0*paper_scaling,
-    #     label='$n_{\mathrm{iterations}}$'
-    # )
+    markersize = 4*paper_scaling
+    color = plt.cm.Dark2(3)
+    linewidth = 0.5
+    alpha=0.5
+    
+    ax_n_iterations.plot(
+        n_dofs_arioli[1:], n_iterations_arioli[1:],
+        marker='o',
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize,
+        linewidth=linewidth,
+        alpha=alpha
+    )
 
-    # color = plt.cm.Set1(1)
-    # ax_n_iterations.plot(
-    #     n_dofs_arioli, n_iterations_arioli,
-    #     marker='o',  # Circle marker
-    #     linestyle=(0, (1, 5)),
-    #     color=color,  # Fill color (RGB tuple)
-    #     markerfacecolor='none',  # Marker fill color
-    #     markeredgecolor=color,  # Marker outline color
-    #     markersize=8*paper_scaling,
-    #     linewidth=2.0*paper_scaling,
-    #     label='$n_{\mathrm{iterations}}$'
-    # )
+    color = plt.cm.Dark2(2)
+    ax_n_iterations.plot(
+        n_dofs_tail_off[1:], n_iterations_tail_off[1:],
+        marker='v',  # Triangle marker
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize,
+        linewidth=linewidth,
+        alpha=alpha
+    )
 
-    # color = plt.cm.Set1(2)
-    # ax_n_iterations.plot(
-    #     n_dofs_tail_off, n_iterations_tail_off,
-    #     marker='v',  # Triangle marker
-    #     linestyle=(0, (1, 5)),
-    #     color=color,  # Fill color (RGB tuple)
-    #     markerfacecolor='none',  # Marker fill color
-    #     markeredgecolor=color,  # Marker outline color
-    #     markersize=8*paper_scaling,
-    #     linewidth=2.0*paper_scaling,
-    #     label='$n_{\mathrm{iterations}}$'
-    # )
-    # # ------------------------------------------
+    color = plt.cm.Dark2(0)
+    ax_n_iterations.plot(
+        n_dofs_default[1:], n_iterations_default[1:],
+        marker='s',  # Square marker
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize,
+        linewidth=linewidth,
+        alpha=alpha
+    )
+    # ------------------------------------------
 
-    ax.legend(loc='best')
+    # Put a legend above current axis
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.23),
+        fancybox=True, shadow=False, ncol=2)
 
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
 

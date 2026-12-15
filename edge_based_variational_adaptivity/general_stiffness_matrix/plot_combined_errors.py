@@ -11,6 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from load_save_dumps import load_dump
 import argparse
+from scipy.optimize import curve_fit
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -22,6 +23,9 @@ def main() -> None:
                         " stopping criterion results")
     parser.add_argument("--default-path", type=str, required=True,
                         help="path to the default stopping criterion results")
+    parser.add_argument("--output-file-path", type=str, required=False,
+                        default='energy_error_squared.pdf',
+                        help="path to the outputted plot")
     args = parser.parse_args()
 
     path_to_relative_energy_decay_results = Path(
@@ -30,6 +34,8 @@ def main() -> None:
         args.energy_tail_off_path)
     path_to_default_results = Path(
         args.default_path)
+    output_path = Path(
+        args.output_file_path)
 
     # Reading Relative Energy-Decay (RED) Results
     # --------------------------------------------------------------------------
@@ -72,20 +78,24 @@ def main() -> None:
     plt.rcParams['ytick.labelsize'] = font_size
     plt.rcParams['axes.labelsize'] = font_size
     plt.rcParams['axes.titlesize'] = font_size
-    plt.rcParams['legend.fontsize'] = font_size
+    plt.rcParams['legend.fontsize'] = 16
     plt.rcParams['text.usetex'] = True
 
     fig, ax = plt.subplots()
     ax.set_xlabel("$\mathrm{number}~\mathrm{of}~\mathrm{degrees}~\mathrm{of}~\mathrm{freedom}$")
-    ax.set_ylabel("$\mathrm{energy}~\mathrm{norm}~\mathrm{error}$")
+    ax.set_ylabel(r"$\left\|u^{n^\star} - u\right\|_a^2$")
     ax.grid(True)
     ax_n_iterations = ax.twinx()
     ax_n_iterations.set_ylabel('$\mathrm{number}~\mathrm{of}~\mathrm{iterations}$')
     ax_n_iterations.tick_params(axis='y')
 
+    linewidth_n_iteration = 0.5
+    alpha_n_iterations = 0.5
+    markersize_n_iterations = 4*paper_scaling
+
     # Relative Energy Decay
     # --------------------------------------------------------------------------
-    color = plt.cm.Set1(0)
+    color = plt.cm.Dark2(3)
     ax.loglog(
             RED_dofs,
             RED_energy_norm_errors_squared,
@@ -95,24 +105,25 @@ def main() -> None:
             markerfacecolor='none',  # Marker fill color
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
-            label='RED',
+            label=r"$\mathrm{relative}~\mathrm{energy}~\mathrm{reduction}$",
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling)
+            linewidth=paper_scaling)
+    
     ax_n_iterations.plot(
         RED_dofs, RED_n_iter,
-        marker='v',  # Triangle marker
-        linestyle=(0, (1, 5)),
-        color=color,  # Fill color (RGB tuple)
-        markerfacecolor='none',  # Marker fill color
-        markeredgecolor=color,  # Marker outline color
-        markersize=8*paper_scaling,
-        linewidth=2.0*paper_scaling,
-        label='$n_{\mathrm{iterations}}$')
+        marker='o',
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize_n_iterations,
+        linewidth=linewidth_n_iteration,
+        alpha=alpha_n_iterations
+    )
     # --------------------------------------------------------------------------
 
     # Energy Tail-Off
     # --------------------------------------------------------------------------
-    color = plt.cm.Set1(1)
+    color = plt.cm.Dark2(2)
     ax.loglog(
             ETO_dofs,
             ETO_energy_norm_errors_squared,
@@ -122,24 +133,24 @@ def main() -> None:
             markerfacecolor='none',  # Marker fill color
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
-            label='ETO',
+            label=r"$\mathrm{energy}~\mathrm{tail}-\mathrm{off}$",
             markersize=8*paper_scaling,
-            linewidth=2.0*paper_scaling)
+            linewidth=paper_scaling)
     ax_n_iterations.plot(
         ETO_dofs, ETO_n_iter,
-        marker='v',  # Triangle marker
-        linestyle=(0, (1, 5)),
-        color=color,  # Fill color (RGB tuple)
-        markerfacecolor='none',  # Marker fill color
-        markeredgecolor=color,  # Marker outline color
-        markersize=8*paper_scaling,
-        linewidth=2.0*paper_scaling,
-        label='$n_{\mathrm{iterations}}$')
+        marker='o',
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize_n_iterations,
+        linewidth=linewidth_n_iteration,
+        alpha=alpha_n_iterations
+    )
     # --------------------------------------------------------------------------
     
     # Default
     # --------------------------------------------------------------------------
-    color = plt.cm.Set1(2)
+    color = plt.cm.Dark2(0)
     ax.loglog(
             D_dofs,
             D_energy_norm_errors_squared,
@@ -149,26 +160,41 @@ def main() -> None:
             markerfacecolor='none',  # Marker fill color
             markeredgecolor=color,  # Marker outline color
             alpha=alpha_for_error_plots,       # Transparency for markers
-            label='D',
+            label=r"$\mathrm{default}$",
             markersize=8*paper_scaling,
             linewidth=2.0*paper_scaling)
     ax_n_iterations.plot(
         D_dofs, D_n_iter,
-        marker='v',  # Triangle marker
-        linestyle=(0, (1, 5)),
-        color=color,  # Fill color (RGB tuple)
-        markerfacecolor='none',  # Marker fill color
-        markeredgecolor=color,  # Marker outline color
-        markersize=8*paper_scaling,
-        linewidth=2.0*paper_scaling,
-        label='$n_{\mathrm{iterations}}$')
+        marker='o',
+        markerfacecolor=color,
+        markeredgecolor=color,
+        color=color,
+        markersize=markersize_n_iterations,
+        linewidth=linewidth_n_iteration,
+        alpha=alpha_n_iterations
+    )
     # --------------------------------------------------------------------------
     
+    # plotting ideal convergence order
+    # --------------------------------
+    n_points_for_fit = 2
+    def model(x, m):
+        return -x + m
+    popt, pcov = curve_fit(
+        model,
+        np.log(ETO_dofs[-n_points_for_fit:]),
+        np.log(ETO_energy_norm_errors_squared[-n_points_for_fit:]))
+    m_optimized = popt[0]
+    ax.loglog(ETO_dofs[1:], np.exp(model(np.log(ETO_dofs[1:]), m_optimized)),
+              color='black', linestyle='--',
+              linewidth=1.5)
+    # --------------------------------
+
     # Put a legend above current axis
     ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.2),
         fancybox=True, shadow=False, ncol=2)
 
-    plt.show()
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
 
 def get_energy_norm_errors_squared_and_dofs(
         path_to_results: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
