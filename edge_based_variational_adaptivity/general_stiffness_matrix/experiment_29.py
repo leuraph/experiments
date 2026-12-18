@@ -9,7 +9,7 @@ from matplotlib.pyplot import cm
 import argparse
 from scipy.sparse.linalg import cg
 from pathlib import Path
-from load_save_dumps import dump_object
+from load_save_dumps import dump_object, load_dump
 from p1afempy.mesh import provide_geometric_data
 from ismember import is_row_in
 from variational_adaptivity.edge_based_variational_adaptivity import \
@@ -54,7 +54,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--theta", type=float, required=True,
                         help="value of theta used in the Dörfler marking")
+    parser.add_argument("--restart", type=bool, default=False,
+                        help="restart from a saved state "
+                        "(default: false; accepts true/false)")
+    parser.add_argument("--restart-dofs", type=int, required=False,
+                        help="DOF count of the saved state to restart from")
     args = parser.parse_args()
+
+    if args.restart and args.restart_dofs is None:
+        parser.error("--restart-dofs is required when --restart is set")
+    if not args.restart and args.restart_dofs is not None:
+        parser.error("--restart-dofs can only be used together with --restart")
 
     THETA = args.theta
 
@@ -102,76 +112,112 @@ def main() -> None:
     ])
     boundaries = [dirichlet]
 
-    # initial refinement
-    # ------------------
-    for _ in range(n_initial_refinements):
-        marked = np.arange(elements.shape[0])
-        coordinates, elements, boundaries, _ = \
-            refinement.refineNVB(coordinates=coordinates,
-                                 elements=elements,
-                                 marked_elements=marked,
-                                 boundary_conditions=boundaries)
+    if args.restart:
+        restart_path = base_results_path / str(args.restart_dofs)
+        required_restart_files = (
+            "elements.pkl",
+            "coordinates.pkl",
+            "boundaries.pkl",
+            "last_iterate.pkl",
+        )
+        missing_files = [
+            name for name in required_restart_files
+            if not (restart_path / name).is_file()
+        ]
+        if missing_files:
+            parser.error(
+                f"Cannot restart from {restart_path}; missing: "
+                f"{', '.join(missing_files)}"
+            )
+        elements = load_dump(restart_path / "elements.pkl")
+        coordinates = load_dump(restart_path / "coordinates.pkl")
+        boundaries = load_dump(restart_path / "boundaries.pkl")
+        current_iterate = load_dump(restart_path / "last_iterate.pkl")
 
-    # initial exact galerkin solution
-    # -------------------------------
-    # calculating free nodes on the initial mesh
-    # ------------------------------------------
-    n_vertices = coordinates.shape[0]
-    indices_of_free_nodes = np.setdiff1d(
-        ar1=np.arange(n_vertices),
-        ar2=np.unique(boundaries[0].flatten()))
-    free_nodes = np.zeros(n_vertices, dtype=bool)
-    free_nodes[indices_of_free_nodes] = 1
-    n_dofs = np.sum(free_nodes)
+        n_vertices = coordinates.shape[0]
+        indices_of_free_nodes = np.setdiff1d(
+            ar1=np.arange(n_vertices),
+            ar2=np.unique(boundaries[0].flatten()))
+        free_nodes = np.zeros(n_vertices, dtype=bool)
+        free_nodes[indices_of_free_nodes] = 1
+        n_dofs = np.sum(free_nodes)
+        if n_dofs != args.restart_dofs:
+            parser.error(
+                f"Requested restart DOFs {args.restart_dofs}, but the loaded "
+                f"mesh has {n_dofs} free DOFs"
+            )
+        if current_iterate.shape != (n_vertices,):
+            parser.error(
+                "The saved last_iterate.pkl does not match the loaded mesh "
+                "(expected one value per vertex)"
+            )
+        print(f"Restarting from saved state with {n_dofs} DOFs")
+    else:
+        # initial refinement
+        # ------------------
+        for _ in range(n_initial_refinements):
+            marked = np.arange(elements.shape[0])
+            coordinates, elements, boundaries, _ = \
+                refinement.refineNVB(coordinates=coordinates,
+                                     elements=elements,
+                                     marked_elements=marked,
+                                     boundary_conditions=boundaries)
 
-    rhs_vector = get_right_hand_side(
-        coordinates=coordinates,
-        elements=elements,
-        f=get_problem_5().f,
-        cubature_rule=CubatureRuleEnum.DAYTAYLOR)
-    stiffness_matrix = get_general_stiffness_matrix(
-        coordinates=coordinates,
-        elements=elements,
-        a_11=get_problem_5().a_11,
-        a_12=get_problem_5().a_12,
-        a_21=get_problem_5().a_21,
-        a_22=get_problem_5().a_22,
-        cubature_rule=CubatureRuleEnum.DAYTAYLOR)
-    mass_matrix = get_mass_matrix(
-        coordinates=coordinates,
-        elements=elements)
-    lhs_matrix = csr_matrix(mass_matrix + stiffness_matrix)
+        # initial exact Galerkin solution
+        # --------------------------------
+        n_vertices = coordinates.shape[0]
+        indices_of_free_nodes = np.setdiff1d(
+            ar1=np.arange(n_vertices),
+            ar2=np.unique(boundaries[0].flatten()))
+        free_nodes = np.zeros(n_vertices, dtype=bool)
+        free_nodes[indices_of_free_nodes] = 1
+        n_dofs = np.sum(free_nodes)
 
-    galerkin_solution = np.zeros(n_vertices)
-    galerkin_solution[free_nodes] = spsolve(
-        A=lhs_matrix[free_nodes, :][:, free_nodes],
-        b=rhs_vector[free_nodes])
+        rhs_vector = get_right_hand_side(
+            coordinates=coordinates,
+            elements=elements,
+            f=get_problem_5().f,
+            cubature_rule=CubatureRuleEnum.DAYTAYLOR)
+        stiffness_matrix = get_general_stiffness_matrix(
+            coordinates=coordinates,
+            elements=elements,
+            a_11=get_problem_5().a_11,
+            a_12=get_problem_5().a_12,
+            a_21=get_problem_5().a_21,
+            a_22=get_problem_5().a_22,
+            cubature_rule=CubatureRuleEnum.DAYTAYLOR)
+        mass_matrix = get_mass_matrix(
+            coordinates=coordinates,
+            elements=elements)
+        lhs_matrix = csr_matrix(mass_matrix + stiffness_matrix)
 
-    # initializing the iteration with Galerkin
-    # solution on first mesh
-    current_iterate = np.copy(galerkin_solution)
+        galerkin_solution = np.zeros(n_vertices)
+        galerkin_solution[free_nodes] = spsolve(
+            A=lhs_matrix[free_nodes, :][:, free_nodes],
+            b=rhs_vector[free_nodes])
 
-    # dump initial mesh and initial Galerkin solution
-    # -----------------------------------------------
-    dump_object(obj=elements, path_to_file=base_results_path /
-                Path(f'{n_dofs}/elements.pkl'))
-    dump_object(obj=coordinates, path_to_file=base_results_path /
-                Path(f'{n_dofs}/coordinates.pkl'))
-    dump_object(obj=boundaries, path_to_file=base_results_path /
-                Path(f'{n_dofs}/boundaries.pkl'))
-    dump_object(
-        obj=galerkin_solution, path_to_file=base_results_path /
-        Path(f'{n_dofs}/galerkin_solution.pkl'))
-    dump_object(
-        obj=current_iterate, path_to_file=base_results_path /
-        Path(f'{n_dofs}/last_iterate.pkl'))
-    dump_object(
-        obj=int(0), path_to_file=base_results_path /
-        Path(f'{n_dofs}/n_iterations_done.pkl'))
-    dump_object(
-        obj=int(0), path_to_file=base_results_path /
-        Path(f'{n_dofs}/delay_at_convergence.pkl'))
-    # -----------------------------------------------------
+        # initialize from the Galerkin solution on the first mesh
+        current_iterate = np.copy(galerkin_solution)
+
+        # save the initial mesh and iterate
+        dump_object(obj=elements, path_to_file=base_results_path /
+                    Path(f'{n_dofs}/elements.pkl'))
+        dump_object(obj=coordinates, path_to_file=base_results_path /
+                    Path(f'{n_dofs}/coordinates.pkl'))
+        dump_object(obj=boundaries, path_to_file=base_results_path /
+                    Path(f'{n_dofs}/boundaries.pkl'))
+        dump_object(
+            obj=galerkin_solution, path_to_file=base_results_path /
+            Path(f'{n_dofs}/galerkin_solution.pkl'))
+        dump_object(
+            obj=current_iterate, path_to_file=base_results_path /
+            Path(f'{n_dofs}/last_iterate.pkl'))
+        dump_object(
+            obj=int(0), path_to_file=base_results_path /
+            Path(f'{n_dofs}/n_iterations_done.pkl'))
+        dump_object(
+            obj=int(0), path_to_file=base_results_path /
+            Path(f'{n_dofs}/delay_at_convergence.pkl'))
 
     # perform first refinement by hand
     # --------------------------------
@@ -200,7 +246,6 @@ def main() -> None:
     free_nodes[indices_of_free_nodes] = 1
     free_edges = non_boundary  # integer array (holding actual indices)
     free_nodes = free_nodes  # boolean array
-
     energy_gains = get_energy_gains(
         coordinates=coordinates,
         elements=elements,
