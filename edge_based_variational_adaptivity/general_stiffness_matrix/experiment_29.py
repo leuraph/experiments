@@ -57,14 +57,14 @@ def main() -> None:
     parser.add_argument("--restart", type=bool, default=False,
                         help="restart from a saved state "
                         "(default: false; accepts true/false)")
-    parser.add_argument("--restart-dofs", type=int, required=False,
+    parser.add_argument("--restart-path", type=str, required=False,
                         help="DOF count of the saved state to restart from")
     args = parser.parse_args()
 
-    if args.restart and args.restart_dofs is None:
-        parser.error("--restart-dofs is required when --restart is set")
-    if not args.restart and args.restart_dofs is not None:
-        parser.error("--restart-dofs can only be used together with --restart")
+    if args.restart and args.restart_path is None:
+        parser.error("--restart-path is required when --restart is set")
+    if not args.restart and args.restart_path is not None:
+        parser.error("--restart-path can only be used together with --restart")
 
     THETA = args.theta
 
@@ -113,7 +113,8 @@ def main() -> None:
     boundaries = [dirichlet]
 
     if args.restart:
-        restart_path = base_results_path / str(args.restart_dofs)
+        restart_path = Path(args.restart_path)
+        restart_dofs = int(restart_path.name)
         required_restart_files = (
             "elements.pkl",
             "coordinates.pkl",
@@ -141,9 +142,9 @@ def main() -> None:
         free_nodes = np.zeros(n_vertices, dtype=bool)
         free_nodes[indices_of_free_nodes] = 1
         n_dofs = np.sum(free_nodes)
-        if n_dofs != args.restart_dofs:
+        if n_dofs != restart_dofs:
             parser.error(
-                f"Requested restart DOFs {args.restart_dofs}, but the loaded "
+                f"Requested restart DOFs {restart_dofs}, but the loaded "
                 f"mesh has {n_dofs} free DOFs"
             )
         if current_iterate.shape != (n_vertices,):
